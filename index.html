@@ -7,7 +7,8 @@
   <meta name="description" content="With the blessings of Lord Ganesha, we warmly invite you to celebrate the wedding of Prashant &amp; Pooja." />
   <meta name="theme-color" content="#7A1F2B" />
 
-  <!-- Preload crisp end-frame image so the handoff from video is instant -->
+  <!-- Preload first-frame poster & crisp end-frame image -->
+  <link rel="preload" as="image" href="./intro-start.webp" />
   <link rel="preload" as="image" href="./intro-end.webp" />
 
   <!-- Google Fonts (gracefully falls back to serif if opened offline) -->
@@ -145,6 +146,7 @@
     }
 
     .film__video,
+    .film__start,
     .film__end {
       position: absolute;
       inset: 0;
@@ -159,9 +161,22 @@
       z-index: 1;
     }
 
+    /* Crisp first frame shown immediately while video buffers */
+    .film__start {
+      z-index: 2;
+      opacity: 1;
+      pointer-events: none;
+      transition: opacity 0.45s ease-out;
+    }
+
+    .intro.is-playing-frames .film__start,
+    .intro.is-ended .film__start {
+      opacity: 0;
+    }
+
     /* Crisp intro-end.webp fades seamlessly over the final video frame */
     .film__end {
-      z-index: 2;
+      z-index: 3;
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.9s ease-out;
@@ -1783,11 +1798,15 @@
         <video
           class="film__video"
           id="introVideo"
+          poster="./intro-start.webp"
           playsinline
           webkit-playsinline
           preload="auto"
           aria-hidden="true"
         ></video>
+
+        <!-- Crisp first frame (intro-start.webp) visible immediately before playback starts -->
+        <img class="film__start" id="introStartImg" src="./intro-start.webp" alt="" aria-hidden="true" />
 
         <!-- High-resolution end frame (intro-end.webp) fades in smoothly when video finishes -->
         <img class="film__end" id="introEndImg" alt="" aria-hidden="true" />
@@ -2094,8 +2113,9 @@
       brideName: "Pooja",
       brideParents: "D/O Smt. Sundar Devi & Shri Heeralal Mali",
 
-      // Opening Storybook Video & Crisp End Frame (place in SAME folder as this HTML)
+      // Opening Storybook Video & Crisp Start & End Frame (place in SAME folder as this HTML)
       introVideoUrl: "./video_1.mp4",
+      introStartImageUrl: "./intro-start.webp",
       introEndImageUrl: "./intro-end.webp",
       introVideoMuted: false,    // Plays original video sound effects along with music.mp3
       bannerRevealTime: 7.75,    // Seconds when "Prashant & Pooja" fades onto the doves' banner
@@ -2402,6 +2422,17 @@
     const intro = $("#intro");
     const filmStage = $("#filmStage");
     const introEndImg = $("#introEndImg");
+    const introStartImg = $("#introStartImg");
+    if (INVITE_CONFIG.introStartImageUrl && introStartImg) {
+      introStartImg.src = INVITE_CONFIG.introStartImageUrl;
+      introVideo.poster = INVITE_CONFIG.introStartImageUrl;
+    }
+
+    introVideo.addEventListener("playing", () => {
+      intro.classList.add("is-playing-frames");
+    });
+
+    
     const tapToOpen = $("#tapToOpen");
 
     filmStage.style.setProperty("--banner-top", INVITE_CONFIG.bannerTopPercent || "14.5%");
@@ -2466,7 +2497,7 @@
     $("#replayIntroBtn").addEventListener("click", () => {
       window.scrollTo({ top: 0, behavior: "smooth" });
       setTimeout(() => {
-        intro.classList.remove("is-playing", "is-named", "is-ended");
+        intro.classList.remove("is-playing", "is-playing-frames", "is-named", "is-ended");
         introVideo.pause();
         try { introVideo.currentTime = 0.001; } catch {}
       }, 450);
